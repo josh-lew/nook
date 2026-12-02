@@ -344,7 +344,12 @@ export default function ProjectDetailScreen() {
           disabled={busy}
         >
           <Stack.Toolbar.MenuAction
-            icon="trash"
+            // Android only shows image icons on menu items
+            icon={
+              Platform.OS === "ios"
+                ? "trash"
+                : require("@/assets/images/icons/trash.png")
+            }
             destructive
             onPress={() => {
               void handleDelete();
