@@ -338,12 +338,8 @@ export default function ProjectDetailScreen() {
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Menu
           accessibilityLabel="More options"
-          // Android drops SF Symbols at the menu root, so it needs an image
-          icon={
-            Platform.OS === "ios"
-              ? "ellipsis.circle"
-              : require("@/assets/images/icons/more.png")
-          }
+          // Vertical dots: no plain SF Symbol for it, and Android needs an image anyway
+          icon={require("@/assets/images/icons/more.png")}
           tintColor={theme.textPrimary}
           disabled={busy}
         >
