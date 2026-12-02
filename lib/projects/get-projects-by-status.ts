@@ -179,8 +179,7 @@ export async function getProjectsByStatus(
   }
 
   const rows = (data ?? []) as ProjectListRow[];
-  // Only In progress is ranked here; other Stages keep the query's order
-  const ordered = stage === "in_progress" ? [...rows].sort(compareRank) : rows;
+  const ordered = [...rows].sort(compareRank);
   return {
     data: {
       active: ordered

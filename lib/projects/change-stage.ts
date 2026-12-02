@@ -1,6 +1,6 @@
 import { supabase } from "../supabase";
 import { loadOwnProject } from "./load-own-project";
-import { rankAtBottom } from "./rank-at-bottom";
+import { rankAt } from "./rank-at";
 import type {
   DataResult,
   ProjectStatus,
@@ -51,23 +51,18 @@ export async function changeStage(
     };
   }
 
-  let planOrder: number | null = null;
+  // Every move lands Active, so it joins the Active ranking. Completed shows
+  // the latest work first, so a completed Project lands at the top.
+  const { data: planOrder, error: rankError } = await rankAt(
+    to === "completed" ? "top" : "bottom",
+    project.userId,
+    to,
+    false,
+    client,
+  );
 
-  // Completed is ordered by completion date, so only the other Stages are ranked
-  if (to !== "completed") {
-    // Every move lands Active, so it joins the Active ranking
-    const { data: rank, error: rankError } = await rankAtBottom(
-      project.userId,
-      to,
-      false,
-      client,
-    );
-
-    if (rank === null) {
-      return { data: null, error: rankError };
-    }
-
-    planOrder = rank;
+  if (planOrder === null) {
+    return { data: null, error: rankError };
   }
 
   const { data: moved, error } = await client

@@ -4,7 +4,7 @@
 
 **Blocked by:** 05, 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Schema script: `seed_description` and `promoted_at` columns; `idea` added to the photo stage check
 - [x] Ideas' photos are stored with stage `idea` (update quick capture and the Idea screen accordingly)

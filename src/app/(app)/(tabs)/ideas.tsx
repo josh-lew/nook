@@ -3,12 +3,13 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DraggableList, useDragScroll } from "@/components/draggable-list";
 import {
   CAPTURE_IDEA_FAB_SIZE,
   CaptureIdeaFab,
@@ -17,6 +18,7 @@ import { IdeaCard } from "@/components/ideas/idea-card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
+import { useReorderList } from "@/hooks/use-reorder-list";
 import { useTheme } from "@/hooks/use-theme";
 import { getIdeas, type IdeaListItem } from "../../../../lib/projects";
 
@@ -27,6 +29,9 @@ export default function IdeasScreen() {
   const [ideas, setIdeas] = useState<IdeaListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const saveOrder = useReorderList(setError);
+  const { scroll, scrollViewProps } = useDragScroll(BottomTabInset);
 
   const loadIdeas = useCallback(async () => {
     setLoading(true);
@@ -53,7 +58,8 @@ export default function IdeasScreen() {
 
   return (
     <ThemedView style={[styles.root, { paddingTop: insets.top }]}>
-      <ScrollView
+      <Animated.ScrollView
+        {...scrollViewProps}
         contentContainerStyle={[
           styles.content,
           // Leave room so the last card can scroll clear of the button
@@ -107,21 +113,30 @@ export default function IdeasScreen() {
 
         {!loading && !error && ideas.length > 0 ? (
           <View style={styles.list}>
-            {ideas.map((idea) => (
-              <IdeaCard
-                key={idea.id}
-                idea={idea}
-                onPress={() => {
-                  router.push({
-                    pathname: "/idea/[id]",
-                    params: { id: idea.id },
-                  });
-                }}
-              />
-            ))}
+            <DraggableList
+              items={ideas}
+              gap={Spacing.two}
+              scroll={scroll}
+              renderItem={(idea, dragProps) => (
+                <IdeaCard
+                  idea={idea}
+                  dragProps={dragProps}
+                  onPress={() => {
+                    router.push({
+                      pathname: "/idea/[id]",
+                      params: { id: idea.id },
+                    });
+                  }}
+                />
+              )}
+              onReorder={(reordered) => {
+                setIdeas(reordered);
+                saveOrder(reordered);
+              }}
+            />
           </View>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <CaptureIdeaFab />
     </ThemedView>

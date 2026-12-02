@@ -1,7 +1,7 @@
 import { supabase } from "../supabase";
 import { insertProjectNote } from "./insert-project-note";
 import { loadOwnProject } from "./load-own-project";
-import { rankAtBottom } from "./rank-at-bottom";
+import { rankAt } from "./rank-at";
 import type { DataResult, ProjectsSupabaseClient } from "./types";
 
 /**
@@ -31,7 +31,8 @@ export async function pauseProject(
     };
   }
 
-  const { data: rank, error: rankError } = await rankAtBottom(
+  const { data: rank, error: rankError } = await rankAt(
+    "bottom",
     project.userId,
     "in_progress",
     true,

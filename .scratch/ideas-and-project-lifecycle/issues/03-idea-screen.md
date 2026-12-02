@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Idea screen opens from the Ideas tab
 - [ ] Title, hobby (required, can be changed but not cleared) and description are editable and saved

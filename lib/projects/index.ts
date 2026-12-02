@@ -60,6 +60,7 @@ export { insertProjectPhoto } from "./insert-project-photo";
 export { insertProjectPhotos } from "./insert-project-photos";
 export { pauseProject } from "./pause-project";
 export { promoteIdea } from "./promote-idea";
+export { reorderList } from "./reorder-list";
 export { resumeProject } from "./resume-project";
 export { setPrimaryPhoto } from "./set-primary-photo";
 export { updateMaterialOption } from "./update-material-option";

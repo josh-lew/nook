@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Schema script: `pattern_files` table (file_url, name, content_type) with RLS; uploads reuse the existing pattern-files bucket and path rules
 - [ ] Pattern Files can be added (several) and removed on the Project screen

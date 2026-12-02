@@ -4,7 +4,7 @@
 
 **Blocked by:** 09
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Schema script: `paused_at` column
 - [x] `pauseProject(id, note?)` only works on In progress Projects; writes the note as an In progress Note when given; places the Project at the bottom of the Paused ranking

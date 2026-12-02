@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import type { DragProps } from "@/components/draggable-list";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -16,6 +17,8 @@ const HOBBY_ICONS: Record<HobbyType, number> = {
 type ProjectCardProps = {
   project: ProjectListItem;
   onPress: () => void;
+  /** From DraggableList, when the card can be reordered. */
+  dragProps?: DragProps;
 };
 
 function formatCreatedAt(createdAt: string): string {
@@ -47,12 +50,13 @@ function PresenceLabel({ label, active }: { label: string; active: boolean }) {
   );
 }
 
-export function ProjectCard({ project, onPress }: ProjectCardProps) {
+export function ProjectCard({ project, onPress, dragProps }: ProjectCardProps) {
   const theme = useTheme();
   const hobbyIcon = HOBBY_ICONS[project.hobbyType];
 
   return (
     <Pressable
+      {...dragProps}
       accessibilityRole="button"
       accessibilityLabel={`${project.title} project`}
       onPress={onPress}
