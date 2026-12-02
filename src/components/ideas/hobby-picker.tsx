@@ -1,15 +1,10 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
+import { HOBBY_OPTIONS } from "@/constants/hobbies";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import type { HobbyType } from "../../../lib/projects";
-
-const HOBBY_OPTIONS: { value: HobbyType; label: string }[] = [
-  { value: "crochet", label: "Crochet" },
-  { value: "knit", label: "Knit" },
-  { value: "sewing", label: "Sewing" },
-];
 
 type HobbyPickerProps = {
   value: HobbyType | null;

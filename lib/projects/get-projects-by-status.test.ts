@@ -20,6 +20,7 @@ const sampleRow: ProjectListRow = {
   created_at: "2026-01-02T00:00:00Z",
   plan_order: null,
   paused_at: null,
+  completed_at: null,
   pattern_files: [{ id: "f1" }],
   project_photos: [
     {
@@ -197,7 +198,7 @@ describe("getProjectsByStatus", () => {
       queryResult: { data: [sampleRow], error: null },
     });
 
-    const result = await getProjectsByStatus("planning", client);
+    const result = await getProjectsByStatus("planning", {}, client);
 
     expect(result.error).toBeNull();
     expect(result.data?.paused).toEqual([]);
@@ -217,7 +218,11 @@ describe("getProjectsByStatus", () => {
   });
 
   it("groups In progress into Active and Paused, each in rank order", async () => {
-    const row = (id: string, planOrder: number | null, pausedAt: string | null) => ({
+    const row = (
+      id: string,
+      planOrder: number | null,
+      pausedAt: string | null,
+    ) => ({
       ...sampleRow,
       id,
       status: "in_progress" as const,
@@ -237,7 +242,7 @@ describe("getProjectsByStatus", () => {
       },
     });
 
-    const result = await getProjectsByStatus("in_progress", client);
+    const result = await getProjectsByStatus("in_progress", {}, client);
 
     expect(result.data?.active.map((project) => project.id)).toEqual([
       "active-first",
@@ -262,7 +267,7 @@ describe("getProjectsByStatus", () => {
       },
     });
 
-    const result = await getProjectsByStatus("planning", client);
+    const result = await getProjectsByStatus("planning", {}, client);
 
     expect(result.data?.active.map((project) => project.id)).toEqual([
       "first",
@@ -284,7 +289,7 @@ describe("getProjectsByStatus", () => {
       },
     });
 
-    const result = await getProjectsByStatus("completed", client);
+    const result = await getProjectsByStatus("completed", {}, client);
 
     expect(result.data?.active.map((project) => project.id)).toEqual([
       "first",
@@ -297,7 +302,7 @@ describe("getProjectsByStatus", () => {
   it("only asks for Projects in the Stage, so Ideas never appear", async () => {
     const client = createMockProjectsClient({});
 
-    await getProjectsByStatus("planning", client);
+    await getProjectsByStatus("planning", {}, client);
 
     expect(client.calls).toEqual([
       expect.objectContaining({
@@ -315,10 +320,122 @@ describe("getProjectsByStatus", () => {
     });
   });
 
+  it("only asks for Projects of the chosen hobby", async () => {
+    const client = createMockProjectsClient({});
+
+    await getProjectsByStatus("planning", { hobby: "sewing" }, client);
+
+    expect(client.calls[0]).toMatchObject({
+      filters: expect.arrayContaining([
+        { method: "eq", column: "hobby_type", value: "sewing" },
+      ]),
+    });
+  });
+
+  it("asks for every hobby when no filter is applied", async () => {
+    const client = createMockProjectsClient({});
+
+    await getProjectsByStatus("planning", { hobby: null }, client);
+
+    expect(client.calls[0]).not.toMatchObject({
+      filters: expect.arrayContaining([
+        expect.objectContaining({ column: "hobby_type" }),
+      ]),
+    });
+  });
+
+  describe("sorts", () => {
+    const row = (
+      id: string,
+      title: string,
+      createdAt: string,
+      planOrder: number | null,
+      completedAt: string | null = null,
+    ): ProjectListRow => ({
+      ...sampleRow,
+      id,
+      title,
+      status: "completed",
+      created_at: createdAt,
+      plan_order: planOrder,
+      completed_at: completedAt,
+    });
+    const rows = [
+      row("b", "Beanie", "2026-02-01T00:00:00Z", 2, "2026-03-01T00:00:00Z"),
+      row("a", "amigurumi", "2026-01-01T00:00:00Z", 0, "2026-05-01T00:00:00Z"),
+      row("c", "Cardigan", "2026-03-01T00:00:00Z", 1, null),
+    ];
+
+    it.each([
+      ["my_order", ["a", "c", "b"]],
+      ["newest", ["c", "b", "a"]],
+      ["oldest", ["a", "b", "c"]],
+      ["title", ["a", "b", "c"]],
+      ["completed", ["a", "b", "c"]],
+    ] as const)("Completed by %s", async (sort, expected) => {
+      const client = createMockProjectsClient({
+        queryResult: { data: rows, error: null },
+      });
+
+      const result = await getProjectsByStatus("completed", { sort }, client);
+
+      expect(result.data?.active.map((project) => project.id)).toEqual(
+        expected,
+      );
+    });
+
+    it("sorts Active and Paused separately", async () => {
+      const client = createMockProjectsClient({
+        queryResult: {
+          data: [
+            {
+              ...rows[0],
+              status: "in_progress",
+              paused_at: "2026-04-01T00:00:00Z",
+            },
+            { ...rows[1], status: "in_progress" },
+            {
+              ...rows[2],
+              status: "in_progress",
+              paused_at: "2026-04-01T00:00:00Z",
+            },
+          ],
+          error: null,
+        },
+      });
+
+      const result = await getProjectsByStatus(
+        "in_progress",
+        { sort: "newest" },
+        client,
+      );
+
+      expect(result.data?.active.map((project) => project.id)).toEqual(["a"]);
+      expect(result.data?.paused.map((project) => project.id)).toEqual([
+        "c",
+        "b",
+      ]);
+    });
+
+    it("only sorts Completed by completion date", async () => {
+      const client = createMockProjectsClient({});
+
+      const result = await getProjectsByStatus(
+        "planning",
+        { sort: "completed" },
+        client,
+      );
+
+      expect(result.data).toBeNull();
+      expect(result.error).toMatch(/completed/i);
+      expect(client.calls).toEqual([]);
+    });
+  });
+
   it("returns an error when the user is not signed in", async () => {
     const client = createMockProjectsClient({ user: null });
 
-    const result = await getProjectsByStatus("planning", client);
+    const result = await getProjectsByStatus("planning", {}, client);
 
     expect(result.data).toBeNull();
     expect(result.error).toMatch(/signed in/i);
@@ -329,7 +446,7 @@ describe("getProjectsByStatus", () => {
       queryResult: { data: null, error: { message: "permission denied" } },
     });
 
-    const result = await getProjectsByStatus("in_progress", client);
+    const result = await getProjectsByStatus("in_progress", {}, client);
 
     expect(result).toEqual({ data: null, error: "permission denied" });
   });

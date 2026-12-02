@@ -9,6 +9,21 @@ export type ProjectStatus = "idea" | Stage;
 /** A photo's stage: `idea` marks an Idea's photos, which become the Seed when Promoted. */
 export type PhotoStage = "idea" | Stage;
 
+/**
+ * How a list is ordered. `my_order` is the maker's ranking; `completed` (most
+ * recently completed first) is only for the Completed Stage.
+ */
+export type ListSort = "my_order" | "newest" | "oldest" | "title" | "completed";
+
+/** The sorts every list offers. */
+export type IdeaSort = Exclude<ListSort, "completed">;
+
+/** How a list is filtered and sorted. No hobby means every hobby; no sort means my order. */
+export type ListQuery<Sort extends ListSort = ListSort> = {
+  hobby?: HobbyType | null;
+  sort?: Sort;
+};
+
 export type DataResult<T> =
   | { data: T; error: null }
   | { data: null; error: string };
