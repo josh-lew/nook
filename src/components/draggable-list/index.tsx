@@ -40,7 +40,7 @@ export type DragProps = Pick<
   | "onAccessibilityAction"
 >;
 
-/** The ScrollView a DraggableList sits in, so a drag can scroll it. */
+/** The ScrollView a DraggableList or DraggableGrid sits in, so a drag can scroll it. */
 export type DragScroll = {
   ref: AnimatedRef<Animated.ScrollView>;
   offset: SharedValue<number>;
@@ -52,7 +52,7 @@ export type DragScroll = {
 /**
  * Lets a drag scroll the screen when a card nears its top or bottom edge.
  * Spread `scrollViewProps` onto an Animated.ScrollView and pass `scroll` to
- * each DraggableList inside it.
+ * each DraggableList or DraggableGrid inside it.
  */
 export function useDragScroll(bottomInset = 0) {
   const ref = useAnimatedRef<Animated.ScrollView>();
