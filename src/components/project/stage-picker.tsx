@@ -1,12 +1,10 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { STAGE_LABELS } from "@/constants/stages";
+import { STAGE_LABELS, STAGES } from "@/constants/stages";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import type { Stage } from "../../../lib/projects";
-
-const STAGES: Stage[] = ["planning", "in_progress", "completed"];
 
 type StagePickerProps = {
   value: Stage;

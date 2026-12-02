@@ -4,9 +4,9 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Short form with title, hobby and Stage; title and hobby required
-- [ ] On save, the Project lands at the bottom of its Stage's ranking (the top, with a completion date, if created as Completed) and its screen opens
-- [ ] Wizard screen and step components removed; nothing references them
-- [ ] `insertProject` takes title, hobby and Stage only; tests updated
+- [x] Short form with title, hobby and Stage; title and hobby required
+- [x] On save, the Project lands at the bottom of its Stage's ranking (the top, with a completion date, if created as Completed) and its screen opens
+- [x] Wizard screen and step components removed; nothing references them
+- [x] `insertProject` takes title, hobby and Stage only; tests updated

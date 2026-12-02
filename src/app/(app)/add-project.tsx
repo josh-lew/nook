@@ -14,6 +14,7 @@ import { HobbyPicker } from "@/components/ideas/hobby-picker";
 import { StagePicker } from "@/components/project/stage-picker";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { isStage } from "@/constants/stages";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import {
@@ -24,7 +25,7 @@ import {
 
 function parseStage(value: string | string[] | undefined): Stage {
   const raw = Array.isArray(value) ? value[0] : value;
-  return raw === "in_progress" || raw === "completed" ? raw : "planning";
+  return isStage(raw) ? raw : "planning";
 }
 
 /**
@@ -63,7 +64,7 @@ export default function NewProjectScreen() {
     });
 
     if (result.error || !result.data) {
-      setSubmitError(result.error ?? "Could not create project.");
+      setSubmitError(result.error ?? "Could not create the Project.");
       setSaving(false);
       return;
     }

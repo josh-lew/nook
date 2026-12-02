@@ -1,5 +1,5 @@
 import { supabase } from "../supabase";
-import { rankAt } from "./rank-at";
+import { rankOnEntering } from "./rank-at";
 import type {
   DataResult,
   InsertProjectInput,
@@ -27,14 +27,10 @@ export async function insertProject(
     return { data: null, error: "You must be signed in to create a project." };
   }
 
-  // Like a Stage change: a new Project joins the bottom of its Stage's Active
-  // ranking, except Completed, which shows the latest work first.
-  // completed_at is stamped by a trigger (12_completed_at.sql) on insert.
-  const { data: planOrder, error: rankError } = await rankAt(
-    input.stage === "completed" ? "top" : "bottom",
+  // completed_at is stamped by a trigger (12_completed_at.sql) on insert
+  const { data: planOrder, error: rankError } = await rankOnEntering(
     user.id,
     input.stage,
-    false,
     client,
   );
 

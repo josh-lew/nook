@@ -39,3 +39,22 @@ export async function rankAt(
     error: null,
   };
 }
+
+/**
+ * The rank for a Project entering a Stage, by a Stage change or by being
+ * created there. It lands Active, at the bottom of the ranking, except in
+ * Completed, which shows the latest work first, so it lands at the top.
+ */
+export function rankOnEntering(
+  userId: string,
+  stage: Stage,
+  client: ProjectsSupabaseClient,
+): Promise<DataResult<number>> {
+  return rankAt(
+    stage === "completed" ? "top" : "bottom",
+    userId,
+    stage,
+    false,
+    client,
+  );
+}
