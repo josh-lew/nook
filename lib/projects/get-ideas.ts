@@ -1,6 +1,11 @@
 import { supabase } from "../supabase";
-import { sortRows, type IdeaSort, type ListQuery } from "./list-query";
-import type { DataResult, ProjectsSupabaseClient } from "./types";
+import { sortRows } from "./list-query";
+import type {
+  DataResult,
+  IdeaSort,
+  ListQuery,
+  ProjectsSupabaseClient,
+} from "./types";
 
 export type IdeaListItem = {
   id: string;

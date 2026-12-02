@@ -35,8 +35,6 @@ import {
   type IdeaSort,
 } from "../../../../lib/projects";
 
-const IDEA_SORTS = LIST_SORTS as readonly IdeaSort[];
-
 export default function IdeasScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -114,7 +112,7 @@ export default function IdeasScreen() {
           hobby={hobby}
           onHobbyChange={setHobby}
           sort={sort}
-          sorts={IDEA_SORTS}
+          sorts={LIST_SORTS}
           onSortChange={setSort}
           canReorder={canReorder}
         />

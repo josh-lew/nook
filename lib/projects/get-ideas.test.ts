@@ -75,12 +75,19 @@ describe("getIdeas", () => {
 
   it.each([
     ["my_order", ["first", "second", "unranked"]],
-    ["newest", ["first", "second", "unranked"]],
-    ["oldest", ["unranked", "second", "first"]],
-    ["title", ["first", "second", "unranked"]],
+    ["newest", ["second", "unranked", "first"]],
+    ["oldest", ["first", "unranked", "second"]],
   ] as const)("sorts by %s", async (sort, expected) => {
+    const created: Record<string, string> = {
+      first: "2026-01-01T00:00:00Z",
+      unranked: "2026-01-02T00:00:00Z",
+      second: "2026-01-03T00:00:00Z",
+    };
     const client = createMockProjectsClient({
-      queryResult: { data: rows, error: null },
+      queryResult: {
+        data: rows.map((row) => ({ ...row, created_at: created[row.id] })),
+        error: null,
+      },
     });
 
     const result = await getIdeas({ sort }, client);

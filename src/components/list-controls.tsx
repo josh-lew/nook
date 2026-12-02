@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { HOBBY_OPTIONS } from "@/components/ideas/hobby-picker";
 import { ThemedText } from "@/components/themed-text";
+import { HOBBY_OPTIONS } from "@/constants/hobbies";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import type { HobbyType, ListSort } from "../../lib/projects";
+import type { HobbyType, IdeaSort, ListSort } from "../../lib/projects";
 
 const SORT_LABELS: Record<ListSort, string> = {
   my_order: "My order",
@@ -16,7 +16,7 @@ const SORT_LABELS: Record<ListSort, string> = {
 };
 
 /** The sorts every list offers; Completed adds `completed`. */
-export const LIST_SORTS: readonly ListSort[] = [
+export const LIST_SORTS: readonly IdeaSort[] = [
   "my_order",
   "newest",
   "oldest",

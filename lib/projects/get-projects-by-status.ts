@@ -1,9 +1,10 @@
 import { supabase } from "../supabase";
 import { hasPattern } from "./derive-pattern";
-import { sortRows, type ListQuery } from "./list-query";
+import { sortRows } from "./list-query";
 import type {
   DataResult,
   HobbyType,
+  ListQuery,
   ProjectsSupabaseClient,
   Stage,
 } from "./types";
