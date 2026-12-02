@@ -1,6 +1,6 @@
 import { supabase } from "../supabase";
 import { loadOwnProject } from "./load-own-project";
-import { rankAtBottom } from "./rank-at-bottom";
+import { rankAt } from "./rank-at";
 import type { DataResult, ProjectsSupabaseClient } from "./types";
 
 /** Picks a Paused Project back up, at the bottom of the Active ranking. */
@@ -22,7 +22,8 @@ export async function resumeProject(
     return { data: null, error: "Only a Paused Project can be resumed." };
   }
 
-  const { data: rank, error: rankError } = await rankAtBottom(
+  const { data: rank, error: rankError } = await rankAt(
+    "bottom",
     project.userId,
     "in_progress",
     false,

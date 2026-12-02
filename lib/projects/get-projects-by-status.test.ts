@@ -250,12 +250,35 @@ describe("getProjectsByStatus", () => {
     ]);
   });
 
-  it("keeps the query's newest-first order outside In progress", async () => {
+  it("puts Planning in rank order, unranked last", async () => {
     const client = createMockProjectsClient({
       queryResult: {
         data: [
-          { ...sampleRow, id: "newer", status: "completed", plan_order: 7 },
-          { ...sampleRow, id: "older", status: "completed", plan_order: 1 },
+          { ...sampleRow, id: "unranked", plan_order: null },
+          { ...sampleRow, id: "second", plan_order: 1 },
+          { ...sampleRow, id: "first", plan_order: 0 },
+        ],
+        error: null,
+      },
+    });
+
+    const result = await getProjectsByStatus("planning", client);
+
+    expect(result.data?.active.map((project) => project.id)).toEqual([
+      "first",
+      "second",
+      "unranked",
+    ]);
+  });
+
+  it("puts Completed in rank order, unranked last and newest first", async () => {
+    const client = createMockProjectsClient({
+      queryResult: {
+        data: [
+          { ...sampleRow, id: "unranked-newer", status: "completed" },
+          { ...sampleRow, id: "second", status: "completed", plan_order: 7 },
+          { ...sampleRow, id: "unranked-older", status: "completed" },
+          { ...sampleRow, id: "first", status: "completed", plan_order: -1 },
         ],
         error: null,
       },
@@ -264,8 +287,10 @@ describe("getProjectsByStatus", () => {
     const result = await getProjectsByStatus("completed", client);
 
     expect(result.data?.active.map((project) => project.id)).toEqual([
-      "newer",
-      "older",
+      "first",
+      "second",
+      "unranked-newer",
+      "unranked-older",
     ]);
   });
 

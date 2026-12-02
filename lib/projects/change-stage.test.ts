@@ -169,9 +169,15 @@ describe("changeStage", () => {
   });
 
   describe("completing", () => {
-    it("moves an In progress Project to Completed, leaving the completion date to the database", async () => {
+    it("moves an In progress Project to the top of Completed, leaving the completion date to the database", async () => {
       const client = createMockProjectsClient({
-        queryResult: { data: { status: "in_progress" }, error: null },
+        queryResults: [
+          { data: { status: "in_progress" }, error: null },
+          {
+            data: [{ plan_order: 2 }, { plan_order: null }, { plan_order: 0 }],
+            error: null,
+          },
+        ],
       });
 
       const result = await changeStage("project-1", "completed", client);
@@ -180,9 +186,8 @@ describe("changeStage", () => {
       expect(findUpdateCall(client)).toEqual({
         table: "projects",
         kind: "update",
-        // Completed is ordered by completion date, not a manual rank; the date
-        // comes from the database clock, so it is never sent from the device
-        values: { status: "completed", plan_order: null, paused_at: null },
+        // The date comes from the database clock, so it is never sent from the device
+        values: { status: "completed", plan_order: -1, paused_at: null },
         filters: [
           { method: "eq", column: "id", value: "project-1" },
           { method: "eq", column: "user_id", value: "user-1" },
@@ -193,17 +198,21 @@ describe("changeStage", () => {
 
     it("clears Paused when a Paused Project is completed", async () => {
       const client = createMockProjectsClient({
-        queryResult: {
-          data: { status: "in_progress", paused_at: "2026-10-01T00:00:00Z" },
-          error: null,
-        },
+        queryResults: [
+          {
+            data: { status: "in_progress", paused_at: "2026-10-01T00:00:00Z" },
+            error: null,
+          },
+          { data: [], error: null },
+        ],
       });
 
       const result = await changeStage("project-1", "completed", client);
 
       expect(result).toEqual({ data: null, error: null });
-      expect(findUpdateCall(client)?.values).toMatchObject({
+      expect(findUpdateCall(client)?.values).toEqual({
         status: "completed",
+        plan_order: 0,
         paused_at: null,
       });
     });

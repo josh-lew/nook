@@ -2,10 +2,11 @@ import { nextRank } from "./next-rank";
 import type { DataResult, ProjectsSupabaseClient, Stage } from "./types";
 
 /**
- * The rank that places a Project at the bottom of a Stage's list. In progress
- * has two lists, Active and Paused, ranked separately.
+ * The rank that places a Project at the top or bottom of a Stage's list.
+ * In progress has two lists, Active and Paused, ranked separately.
  */
-export async function rankAtBottom(
+export async function rankAt(
+  end: "top" | "bottom",
   userId: string,
   stage: Stage,
   paused: boolean,
@@ -26,5 +27,15 @@ export async function rankAtBottom(
     return { data: null, error: error.message };
   }
 
-  return { data: nextRank(rankRows), error: null };
+  if (end === "bottom") {
+    return { data: nextRank(rankRows), error: null };
+  }
+
+  const ranks = ((rankRows ?? []) as { plan_order: number | null }[])
+    .map((row) => row.plan_order)
+    .filter((rank): rank is number => rank !== null);
+  return {
+    data: ranks.length > 0 ? Math.min(...ranks) - 1 : 0,
+    error: null,
+  };
 }

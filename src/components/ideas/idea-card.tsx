@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import type { DragProps } from "@/components/draggable-list";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -10,13 +11,16 @@ import type { IdeaListItem } from "../../../lib/projects";
 type IdeaCardProps = {
   idea: IdeaListItem;
   onPress: () => void;
+  /** From DraggableList, when the card can be reordered. */
+  dragProps?: DragProps;
 };
 
-export function IdeaCard({ idea, onPress }: IdeaCardProps) {
+export function IdeaCard({ idea, onPress, dragProps }: IdeaCardProps) {
   const theme = useTheme();
 
   return (
     <Pressable
+      {...dragProps}
       accessibilityRole="button"
       accessibilityLabel={`${idea.title} idea`}
       onPress={onPress}

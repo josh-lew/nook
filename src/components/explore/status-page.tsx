@@ -4,22 +4,24 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
+import Animated from "react-native-reanimated";
 
 import {
   AddProjectModal,
   type MovableProject,
   type ProjectCategory,
 } from "@/components/explore/add-project-modal";
+import { DraggableList, useDragScroll } from "@/components/draggable-list";
 import { ProjectCard } from "@/components/explore/project-card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
+import { useReorderList } from "@/hooks/use-reorder-list";
 import { useTheme } from "@/hooks/use-theme";
 import {
   changeStage,
@@ -76,6 +78,9 @@ export function StatusPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
+
+  const saveOrder = useReorderList(setError);
+  const { scroll, scrollViewProps } = useDragScroll(BottomTabInset);
 
   const stage = CATEGORY_TO_STAGE[category];
   const previousStage = PREVIOUS_STAGE[category];
@@ -179,11 +184,33 @@ export function StatusPage({
     onProjectsChanged?.();
   };
 
+  const reorder = (list: keyof StageList, reordered: ProjectListItem[]) => {
+    setProjects((current) => ({ ...current, [list]: reordered }));
+    saveOrder(reordered);
+  };
+
+  const renderDraggable = (list: keyof StageList) => (
+    <DraggableList
+      items={projects[list]}
+      gap={Spacing.two}
+      scroll={scroll}
+      renderItem={(project, dragProps) => (
+        <ProjectCard
+          project={project}
+          dragProps={dragProps}
+          onPress={() => openProject(project)}
+        />
+      )}
+      onReorder={(reordered) => reorder(list, reordered)}
+    />
+  );
+
   const loaded = !loading && !error;
 
   return (
     <ThemedView style={[styles.page, { width }]}>
-      <ScrollView
+      <Animated.ScrollView
+        {...scrollViewProps}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: BottomTabInset + Spacing.four },
@@ -259,13 +286,7 @@ export function StatusPage({
 
         {loaded && projects.active.length > 0 ? (
           <View style={styles.list}>
-            {projects.active.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                onPress={() => openProject(project)}
-              />
-            ))}
+            {renderDraggable("active")}
           </View>
         ) : null}
 
@@ -274,16 +295,10 @@ export function StatusPage({
             <ThemedText type="smallBold" themeColor="textSecondary">
               Paused
             </ThemedText>
-            {projects.paused.map((project) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                onPress={() => openProject(project)}
-              />
-            ))}
+            {renderDraggable("paused")}
           </View>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <AddProjectModal
         visible={modalVisible}

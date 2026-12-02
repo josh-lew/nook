@@ -8,6 +8,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
 import {
@@ -38,11 +39,13 @@ function navigationTheme(scheme: "light" | "dark"): Theme {
 
 export default function RootLayout() {
   return (
-    <ThemePreferenceProvider>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
-    </ThemePreferenceProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemePreferenceProvider>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </ThemePreferenceProvider>
+    </GestureHandlerRootView>
   );
 }
 

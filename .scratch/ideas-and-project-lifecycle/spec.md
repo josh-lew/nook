@@ -19,7 +19,7 @@ Split the maker's world into **Ideas** and **Projects** (see `GLOSSARY.md`).
 - **Projects** move through the Stages Planning → In progress → Completed, with Completed → In progress as the only way back. An In progress Project can be **Paused**, optionally with a note on where she got to.
 - A Project has at most one **Pattern**: a link and/or several **Pattern Files**. Choosing a Pattern Option makes it the Pattern.
 - The Project detail screen becomes a living document where everything can be added and edited, with sections ordered by Stage. Stage changes offer skippable prompts and never require anything.
-- Ideas, Planning, active In progress and Paused lists are manually ranked; all lists can be filtered by hobby and sorted.
+- Ideas, Planning, active In progress, Paused and Completed lists are manually ranked; all lists can be filtered by hobby and sorted.
 - Home shows the Nook logo, carousels for In progress, Up next, Ideas and Recently completed, and the quick-capture button.
 - The Completed page becomes the **Gallery**: a photo grid of every finished Project.
 - The four-step wizard is retired in favour of a short "new Project" form.
@@ -128,9 +128,9 @@ Split the maker's world into **Ideas** and **Projects** (see `GLOSSARY.md`).
 
 72. As a maker, I want to drag Planning Projects into my own order, so that I know what's up next.
 73. As a maker, I want to drag active In progress Projects into my own order, so that my main makes sit at the top.
-74. As a maker, I want Completed Projects ordered by completion date, newest first, by default, so that the Gallery shows recent work.
+74. As a maker, I want a newly completed Project to land at the top of Completed, and to drag Completed Projects into my own order, so that the Gallery shows recent work unless I arrange it otherwise.
 75. As a maker, I want to filter every Stage page by hobby, so that I can focus on one craft.
-76. As a maker, I want to sort every Stage page by my order (or completion date for Completed), newest, oldest or A–Z, so that I can browse different ways.
+76. As a maker, I want to sort every Stage page by my order, newest, oldest or A–Z (and Completed by completion date too), so that I can browse different ways.
 
 ### Home
 
@@ -159,7 +159,7 @@ Split the maker's world into **Ideas** and **Projects** (see `GLOSSARY.md`).
 - Promote is only valid from Idea and moves to Planning. The hobby carries over from the Idea.
 - Pause/resume is only valid for In progress. Moving a Paused Project to Completed clears Paused.
 - Entering Completed sets the completion date; leaving Completed clears it.
-- Entering a list (Promote, Stage change, pause, resume, create) places the item at the bottom of that list's ranking.
+- Entering a list (Promote, Stage change, pause, resume, create) places the item at the bottom of that list's ranking, except Completed, where it lands at the top.
 - Nothing other than title and hobby is ever required.
 
 ### Schema (next numbered script, plus RLS/storage updates as needed)
@@ -174,7 +174,7 @@ Ideas share the `projects` table (ADR-0001). Existing data is test data only, so
   - `promoted_at timestamptz`: null for Projects created directly
   - `completed_at timestamptz`
   - `paused_at timestamptz`: non-null means Paused
-- `projects.plan_order` becomes the manual rank within the item's list. A list is Ideas, Planning, active In progress or Paused. Completed does not use manual rank.
+- `projects.plan_order` becomes the manual rank within the item's list. A list is Ideas, Planning, active In progress, Paused or Completed.
 - `project_photos.stage` check gains `idea`. Photos with stage `idea` are the Seed photos.
 - New table `pattern_options`: id, project_id (cascade), url, photo_url, comment, is_selected, created_at, plus a partial unique index allowing at most one selected per project.
 - New table `pattern_files`: id, project_id (cascade), file_url, name, content_type, created_at.
@@ -199,7 +199,7 @@ Ideas share the `projects` table (ADR-0001). Existing data is test data only, so
   - `deleteProject` (soft delete, also used for Ideas)
   - `updateProject` (title, hobby, description)
 - `insertProject` takes title, hobby and Stage only.
-- `getProjectsByStatus` gains a hobby filter and sort, excludes Ideas, and returns the active and Paused groups for In progress. Completed defaults to completion date, newest first.
+- `getProjectsByStatus` gains a hobby filter and sort, excludes Ideas, and returns the active and Paused groups for In progress. Every Stage, Completed included, defaults to my order.
 - `getProjectById` returns:
   - description
   - Seed (seed photos + `seed_description`), present only when Promoted

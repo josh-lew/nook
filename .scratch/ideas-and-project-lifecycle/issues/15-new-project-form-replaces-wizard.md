@@ -7,6 +7,6 @@
 **Status:** ready-for-agent
 
 - [ ] Short form with title, hobby and Stage; title and hobby required
-- [ ] On save, the Project lands at the bottom of its Stage's ranking (and gets a completion date if created as Completed) and its screen opens
+- [ ] On save, the Project lands at the bottom of its Stage's ranking (the top, with a completion date, if created as Completed) and its screen opens
 - [ ] Wizard screen and step components removed; nothing references them
 - [ ] `insertProject` takes title, hobby and Stage only; tests updated
