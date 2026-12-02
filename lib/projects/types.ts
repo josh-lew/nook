@@ -16,8 +16,7 @@ export type DataResult<T> =
 export type InsertProjectInput = {
   title: string;
   hobby_type: HobbyType;
-  status?: Stage;
-  pattern_file_url?: string | null;
+  stage: Stage;
 };
 
 export type InsertIdeaInput = {
@@ -53,11 +52,6 @@ export type UpdateProjectInput = {
   pattern_file_url?: string | null;
   title?: string;
   hobby_type?: HobbyType;
-  /**
-   * Only for the new-Project wizard re-saving a Project it just created (until
-   * issue 15 removes it). Move a Project between Stages with `changeStage`.
-   */
-  status?: Stage;
   description?: string | null;
 };
 

@@ -1,10 +1,15 @@
 import { supabase } from "../supabase";
+import { rankOnEntering } from "./rank-at";
 import type {
   DataResult,
   InsertProjectInput,
   ProjectsSupabaseClient,
 } from "./types";
 
+/**
+ * Creates a Project directly, without an Idea. Only the title, hobby and Stage
+ * are asked for; everything else is added on the Project's screen.
+ */
 export async function insertProject(
   input: InsertProjectInput,
   client: ProjectsSupabaseClient = supabase as unknown as ProjectsSupabaseClient,
@@ -22,14 +27,25 @@ export async function insertProject(
     return { data: null, error: "You must be signed in to create a project." };
   }
 
+  // completed_at is stamped by a trigger (12_completed_at.sql) on insert
+  const { data: planOrder, error: rankError } = await rankOnEntering(
+    user.id,
+    input.stage,
+    client,
+  );
+
+  if (planOrder === null) {
+    return { data: null, error: rankError };
+  }
+
   const { data, error } = await client
     .from("projects")
     .insert({
       user_id: user.id,
       title: input.title,
       hobby_type: input.hobby_type,
-      status: input.status ?? "planning",
-      pattern_file_url: input.pattern_file_url ?? null,
+      status: input.stage,
+      plan_order: planOrder,
     })
     .select("id")
     .single();

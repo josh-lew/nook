@@ -1,23 +1,25 @@
-import { Image } from "expo-image";
 import {
+  Stack,
   useFocusEffect,
   useLocalSearchParams,
   useNavigation,
   useRouter,
 } from "expo-router";
-import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { confirmDelete } from "@/components/confirm-delete";
+import { CoverPhoto } from "@/components/project/cover-photo";
 import { HobbyPicker } from "@/components/ideas/hobby-picker";
 import { MaterialOptions } from "@/components/project/material-options";
 import { PatternOptions } from "@/components/project/pattern-options";
@@ -63,9 +65,13 @@ const STAGE_ACTIONS: Record<
   Stage,
   { label: string; to: Stage; prompt: StagePromptKind | null }
 > = {
-  planning: { label: "Start", to: "in_progress", prompt: "start" },
-  in_progress: { label: "Complete", to: "completed", prompt: "complete" },
-  completed: { label: "Reopen", to: "in_progress", prompt: null },
+  planning: { label: "Start Project", to: "in_progress", prompt: "start" },
+  in_progress: {
+    label: "Complete Project",
+    to: "completed",
+    prompt: "complete",
+  },
+  completed: { label: "Reopen Project", to: "in_progress", prompt: null },
 };
 
 export default function ProjectDetailScreen() {
@@ -73,8 +79,13 @@ export default function ProjectDetailScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const params = useLocalSearchParams<{
+    id?: string | string[];
+    created?: string;
+  }>();
   const projectId = Array.isArray(params.id) ? params.id[0] : params.id;
+  /** Opened straight from the New Project form. */
+  const justCreated = params.created === "1";
 
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,6 +101,10 @@ export default function ProjectDetailScreen() {
   const [deleting, setDeleting] = useState(false);
   const [moving, setMoving] = useState(false);
   const [stagePrompt, setStagePrompt] = useState<StagePromptKind | null>(null);
+
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  /** Where the Photos section sits in the scroll content, for the cover to jump to. */
+  const photosY = useRef(0);
 
   /** Reloads the Project. With `resetFields`, the form takes the saved values too. */
   const load = useCallback(
@@ -287,16 +302,22 @@ export default function ProjectDetailScreen() {
       />
     ),
     photos: (
-      <ProjectPhotos
+      <View
         // Remount on a Stage change so the photo type picks up the new default
         key={`photos-${stage}`}
-        project={project}
-        stage={stage}
-        disabled={busy}
-        onBusyChange={setSectionBusy}
-        onError={setActionError}
-        onChanged={reload}
-      />
+        onLayout={(event) => {
+          photosY.current = event.nativeEvent.layout.y;
+        }}
+      >
+        <ProjectPhotos
+          project={project}
+          stage={stage}
+          disabled={busy}
+          onBusyChange={setSectionBusy}
+          onError={setActionError}
+          onChanged={reload}
+        />
+      </View>
     ),
     notes: (
       <ProjectNotes
@@ -313,29 +334,65 @@ export default function ProjectDetailScreen() {
 
   return (
     <ThemedView style={styles.root}>
+      {/* The native header menu; Stack.Toolbar renders nothing on web */}
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu
+          accessibilityLabel="More options"
+          // Vertical dots: no plain SF Symbol for it, and Android needs an image anyway
+          icon={require("@/assets/images/icons/more.png")}
+          tintColor={theme.textPrimary}
+          disabled={busy}
+        >
+          <Stack.Toolbar.MenuAction
+            // Android only shows image icons on menu items
+            icon={
+              Platform.OS === "ios"
+                ? "trash"
+                : require("@/assets/images/icons/trash.png")
+            }
+            destructive
+            onPress={() => {
+              void handleDelete();
+            }}
+          >
+            Delete project
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
+
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: Math.max(insets.bottom, Spacing.four) },
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.hero, { backgroundColor: theme.border }]}>
-          {project.primaryPhotoUrl ? (
-            <Image
-              source={{ uri: project.primaryPhotoUrl }}
-              style={styles.heroImage}
-              contentFit="cover"
-              accessibilityLabel={`${project.title} cover photo`}
-            />
-          ) : (
-            <SymbolView
-              name={{ ios: "photo", android: "photo", web: "photo" }}
-              size={48}
-              tintColor={theme.textSecondary}
-            />
-          )}
+        <View style={styles.intro}>
+          {justCreated ? (
+            <ThemedText type="smallBold" style={{ color: theme.primary }}>
+              Saved. Everything below is optional.
+            </ThemedText>
+          ) : null}
+          <ThemedText type="subtitle">
+            Welcome to the {project.title} dashboard
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Add or edit the project details here.
+          </ThemedText>
         </View>
+
+        <CoverPhoto
+          project={project}
+          stage={stage}
+          disabled={busy}
+          onBusyChange={setSectionBusy}
+          onError={setActionError}
+          onChanged={reload}
+          onPressCover={() => {
+            scrollRef.current?.scrollTo({ y: photosY.current, animated: true });
+          }}
+        />
 
         <View style={styles.stageRow}>
           <ThemedText
@@ -343,8 +400,7 @@ export default function ProjectDetailScreen() {
             themeColor="textSecondary"
             style={styles.stageLabel}
           >
-            {STAGE_LABELS[stage]}
-            {project.paused ? " · Paused" : ""}
+            {`Status: ${STAGE_LABELS[stage]}${project.paused ? " · Paused" : ""}`}
           </ThemedText>
           {stage === "in_progress" ? (
             <Pressable
@@ -379,7 +435,7 @@ export default function ProjectDetailScreen() {
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${stageAction.label} project`}
+            accessibilityLabel={stageAction.label}
             disabled={busy}
             onPress={() => {
               void handleStageChange();
@@ -498,27 +554,29 @@ export default function ProjectDetailScreen() {
         {/* Tucked below the current work: it's for looking back */}
         {project.seed ? <ProjectSeed seed={project.seed} /> : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete project"
-          disabled={busy}
-          onPress={() => {
-            void handleDelete();
-          }}
-          style={({ pressed }) => [
-            styles.deleteBtn,
-            { borderColor: theme.error },
-            pressed && styles.pressed,
-          ]}
-        >
-          {deleting ? (
-            <ActivityIndicator color={theme.error} />
-          ) : (
-            <ThemedText style={{ color: theme.error }}>
-              Delete project
-            </ThemedText>
-          )}
-        </Pressable>
+        {Platform.OS === "web" ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Delete project"
+            disabled={busy}
+            onPress={() => {
+              void handleDelete();
+            }}
+            style={({ pressed }) => [
+              styles.deleteBtn,
+              { borderColor: theme.error },
+              pressed && styles.pressed,
+            ]}
+          >
+            {deleting ? (
+              <ActivityIndicator color={theme.error} />
+            ) : (
+              <ThemedText style={{ color: theme.error }}>
+                Delete project
+              </ThemedText>
+            )}
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <StagePrompt
@@ -562,17 +620,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderRadius: Spacing.two,
   },
-  hero: {
-    width: "100%",
-    aspectRatio: 4 / 3,
-    borderRadius: Spacing.two,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroImage: {
-    width: "100%",
-    height: "100%",
+  intro: {
+    gap: Spacing.one,
   },
   stageRow: {
     flexDirection: "row",
