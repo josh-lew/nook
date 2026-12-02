@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -16,8 +16,17 @@ import {
   type MovableProject,
   type ProjectCategory,
 } from "@/components/explore/add-project-modal";
-import { DraggableList, useDragScroll } from "@/components/draggable-list";
+import {
+  DraggableList,
+  useDragScroll,
+  type DragProps,
+} from "@/components/draggable-list";
 import { ProjectCard } from "@/components/explore/project-card";
+import {
+  LIST_SORTS,
+  ListControls,
+  useListQuery,
+} from "@/components/list-controls";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
@@ -26,6 +35,7 @@ import { useTheme } from "@/hooks/use-theme";
 import {
   changeStage,
   getProjectsByStatus,
+  type ListSort,
   type ProjectListItem,
   type Stage,
   type StageList,
@@ -53,6 +63,9 @@ const PREVIOUS_STAGE: Partial<Record<ProjectCategory, Stage>> = {
   completed: "in_progress",
 };
 
+/** Completed can also be sorted by completion date. */
+const COMPLETED_SORTS: readonly ListSort[] = [...LIST_SORTS, "completed"];
+
 const EMPTY_LIST: StageList = { active: [], paused: [] };
 
 const EMPTY_COPY: Record<ProjectCategory, string> = {
@@ -79,17 +92,25 @@ export function StatusPage({
   const [error, setError] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
 
+  const { hobby, sort, setHobby, setSort, canReorder } = useListQuery();
   const saveOrder = useReorderList(setError);
   const { scroll, scrollViewProps } = useDragScroll(BottomTabInset);
 
   const stage = CATEGORY_TO_STAGE[category];
   const previousStage = PREVIOUS_STAGE[category];
 
+  /** Only the latest load may update the list, so a quick filter change can't be overwritten by a slower earlier one. */
+  const latestLoad = useRef(0);
+
   const loadProjects = useCallback(async () => {
+    const load = ++latestLoad.current;
     setLoading(true);
     setError(null);
 
-    const result = await getProjectsByStatus(stage);
+    const result = await getProjectsByStatus(stage, { hobby, sort });
+    if (load !== latestLoad.current) {
+      return;
+    }
 
     if (result.error) {
       setProjects(EMPTY_LIST);
@@ -100,7 +121,7 @@ export function StatusPage({
 
     setProjects(result.data ?? EMPTY_LIST);
     setLoading(false);
-  }, [stage]);
+  }, [stage, hobby, sort]);
 
   useFocusEffect(
     useCallback(() => {
@@ -189,21 +210,27 @@ export function StatusPage({
     saveOrder(reordered);
   };
 
-  const renderDraggable = (list: keyof StageList) => (
-    <DraggableList
-      items={projects[list]}
-      gap={Spacing.two}
-      scroll={scroll}
-      renderItem={(project, dragProps) => (
-        <ProjectCard
-          project={project}
-          dragProps={dragProps}
-          onPress={() => openProject(project)}
-        />
-      )}
-      onReorder={(reordered) => reorder(list, reordered)}
+  const renderCard = (project: ProjectListItem, dragProps?: DragProps) => (
+    <ProjectCard
+      key={project.id}
+      project={project}
+      dragProps={dragProps}
+      onPress={() => openProject(project)}
     />
   );
+
+  const renderList = (list: keyof StageList) =>
+    canReorder ? (
+      <DraggableList
+        items={projects[list]}
+        gap={Spacing.two}
+        scroll={scroll}
+        renderItem={renderCard}
+        onReorder={(reordered) => reorder(list, reordered)}
+      />
+    ) : (
+      projects[list].map((project) => renderCard(project))
+    );
 
   const loaded = !loading && !error;
 
@@ -246,6 +273,15 @@ export function StatusPage({
           </ThemedText>
         ) : null}
 
+        <ListControls
+          hobby={hobby}
+          onHobbyChange={setHobby}
+          sort={sort}
+          sorts={category === "completed" ? COMPLETED_SORTS : LIST_SORTS}
+          onSortChange={setSort}
+          canReorder={canReorder}
+        />
+
         {loading ? (
           <View style={styles.state}>
             <ActivityIndicator color={theme.textPrimary} />
@@ -279,14 +315,14 @@ export function StatusPage({
         projects.paused.length === 0 ? (
           <View style={styles.state}>
             <ThemedText themeColor="textSecondary" style={styles.stateText}>
-              {EMPTY_COPY[category]}
+              {hobby ? "No projects for this hobby yet" : EMPTY_COPY[category]}
             </ThemedText>
           </View>
         ) : null}
 
         {loaded && projects.active.length > 0 ? (
           <View style={styles.list}>
-            {renderDraggable("active")}
+            {renderList("active")}
           </View>
         ) : null}
 
@@ -295,7 +331,7 @@ export function StatusPage({
             <ThemedText type="smallBold" themeColor="textSecondary">
               Paused
             </ThemedText>
-            {renderDraggable("paused")}
+            {renderList("paused")}
           </View>
         ) : null}
       </Animated.ScrollView>

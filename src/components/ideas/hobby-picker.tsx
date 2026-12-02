@@ -5,7 +5,7 @@ import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import type { HobbyType } from "../../../lib/projects";
 
-const HOBBY_OPTIONS: { value: HobbyType; label: string }[] = [
+export const HOBBY_OPTIONS: { value: HobbyType; label: string }[] = [
   { value: "crochet", label: "Crochet" },
   { value: "knit", label: "Knit" },
   { value: "sewing", label: "Sewing" },

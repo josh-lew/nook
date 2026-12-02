@@ -1,5 +1,6 @@
 import { supabase } from "../supabase";
 import { hasPattern } from "./derive-pattern";
+import { sortRows, type ListQuery } from "./list-query";
 import type {
   DataResult,
   HobbyType,
@@ -56,6 +57,7 @@ export type ProjectListRow = {
   created_at: string;
   plan_order: number | null;
   paused_at: string | null;
+  completed_at: string | null;
   pattern_files: NestedPatternFile[] | null;
   project_photos: NestedPhoto[] | null;
   project_materials: NestedMaterial[] | null;
@@ -137,8 +139,16 @@ function compareRank(a: ProjectListRow, b: ProjectListRow): number {
 
 export async function getProjectsByStatus(
   stage: Stage,
+  { hobby, sort = "my_order" }: ListQuery = {},
   client: ProjectsSupabaseClient = supabase as unknown as ProjectsSupabaseClient,
 ): Promise<DataResult<StageList>> {
+  if (sort === "completed" && stage !== "completed") {
+    return {
+      data: null,
+      error: "Only Completed Projects can be sorted by completion date.",
+    };
+  }
+
   const {
     data: { user },
     error: userError,
@@ -152,7 +162,7 @@ export async function getProjectsByStatus(
     return { data: null, error: "You must be signed in to view projects." };
   }
 
-  const { data, error } = await client
+  let query = client
     .from("projects")
     .select(
       `
@@ -163,6 +173,7 @@ export async function getProjectsByStatus(
       created_at,
       plan_order,
       paused_at,
+      completed_at,
       project_photos ( id, image_url, created_at, is_primary ),
       project_materials ( id, name, is_selected, created_at ),
       pattern_options ( id, is_selected ),
@@ -174,12 +185,18 @@ export async function getProjectsByStatus(
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
+  if (hobby) {
+    query = query.eq("hobby_type", hobby);
+  }
+
+  const { data, error } = await query;
+
   if (error) {
     return { data: null, error: error.message };
   }
 
   const rows = (data ?? []) as ProjectListRow[];
-  const ordered = [...rows].sort(compareRank);
+  const ordered = sortRows(rows, sort, compareRank);
   return {
     data: {
       active: ordered

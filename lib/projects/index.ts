@@ -40,6 +40,7 @@ export type {
 } from "./get-projects-by-status";
 
 export type { IdeaListItem, IdeaListRow } from "./get-ideas";
+export type { IdeaSort, ListQuery, ListSort } from "./list-query";
 
 export { changeStage } from "./change-stage";
 export { choosePatternOption } from "./choose-pattern-option";

@@ -1,4 +1,5 @@
 import { supabase } from "../supabase";
+import { sortRows, type IdeaSort, type ListQuery } from "./list-query";
 import type { DataResult, ProjectsSupabaseClient } from "./types";
 
 export type IdeaListItem = {
@@ -54,6 +55,7 @@ function compareRank(a: IdeaListRow, b: IdeaListRow): number {
 }
 
 export async function getIdeas(
+  { hobby, sort = "my_order" }: ListQuery<IdeaSort> = {},
   client: ProjectsSupabaseClient = supabase as unknown as ProjectsSupabaseClient,
 ): Promise<DataResult<IdeaListItem[]>> {
   const {
@@ -69,7 +71,7 @@ export async function getIdeas(
     return { data: null, error: "You must be signed in to view ideas." };
   }
 
-  const { data, error } = await client
+  let query = client
     .from("projects")
     .select(
       `
@@ -84,11 +86,17 @@ export async function getIdeas(
     .eq("status", "idea")
     .is("deleted_at", null);
 
+  if (hobby) {
+    query = query.eq("hobby_type", hobby);
+  }
+
+  const { data, error } = await query;
+
   if (error) {
     return { data: null, error: error.message };
   }
 
-  const rows = [...((data ?? []) as IdeaListRow[])].sort(compareRank);
+  const rows = sortRows((data ?? []) as IdeaListRow[], sort, compareRank);
   return {
     data: rows.map(mapIdeaListRow),
     error: null,

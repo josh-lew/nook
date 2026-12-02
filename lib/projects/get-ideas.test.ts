@@ -46,7 +46,7 @@ describe("getIdeas", () => {
       queryResult: { data: rows, error: null },
     });
 
-    const result = await getIdeas(client);
+    const result = await getIdeas({}, client);
 
     expect(result).toEqual({
       data: [
@@ -73,10 +73,55 @@ describe("getIdeas", () => {
     });
   });
 
+  it.each([
+    ["my_order", ["first", "second", "unranked"]],
+    ["newest", ["first", "second", "unranked"]],
+    ["oldest", ["unranked", "second", "first"]],
+    ["title", ["first", "second", "unranked"]],
+  ] as const)("sorts by %s", async (sort, expected) => {
+    const client = createMockProjectsClient({
+      queryResult: { data: rows, error: null },
+    });
+
+    const result = await getIdeas({ sort }, client);
+
+    expect(result.data?.map((idea) => idea.id)).toEqual(expected);
+  });
+
+  it("sorts A–Z ignoring case, then newest first for equal titles", async () => {
+    const idea = (id: string, title: string, createdAt: string) => ({
+      id,
+      title,
+      created_at: createdAt,
+      plan_order: null,
+      project_photos: null,
+    });
+    const client = createMockProjectsClient({
+      queryResult: {
+        data: [
+          idea("zebra", "zebra hat", "2026-01-01T00:00:00Z"),
+          idea("apple-old", "Apple cosy", "2026-01-01T00:00:00Z"),
+          idea("beret", "beret", "2026-01-01T00:00:00Z"),
+          idea("apple-new", "apple cosy", "2026-02-01T00:00:00Z"),
+        ],
+        error: null,
+      },
+    });
+
+    const result = await getIdeas({ sort: "title" }, client);
+
+    expect(result.data?.map((i) => i.id)).toEqual([
+      "apple-new",
+      "apple-old",
+      "beret",
+      "zebra",
+    ]);
+  });
+
   it("only asks for the user's Ideas that are not deleted", async () => {
     const client = createMockProjectsClient({});
 
-    await getIdeas(client);
+    await getIdeas({}, client);
 
     expect(client.calls).toEqual([
       expect.objectContaining({
@@ -91,10 +136,34 @@ describe("getIdeas", () => {
     ]);
   });
 
+  it("only asks for Ideas of the chosen hobby", async () => {
+    const client = createMockProjectsClient({});
+
+    await getIdeas({ hobby: "knit" }, client);
+
+    expect(client.calls[0]).toMatchObject({
+      filters: expect.arrayContaining([
+        { method: "eq", column: "hobby_type", value: "knit" },
+      ]),
+    });
+  });
+
+  it("asks for every hobby when no filter is applied", async () => {
+    const client = createMockProjectsClient({});
+
+    await getIdeas({}, client);
+
+    expect(client.calls[0]).not.toMatchObject({
+      filters: expect.arrayContaining([
+        expect.objectContaining({ column: "hobby_type" }),
+      ]),
+    });
+  });
+
   it("returns an error when the user is not signed in", async () => {
     const client = createMockProjectsClient({ user: null });
 
-    const result = await getIdeas(client);
+    const result = await getIdeas({}, client);
 
     expect(result.data).toBeNull();
     expect(result.error).toMatch(/signed in/i);
@@ -105,7 +174,7 @@ describe("getIdeas", () => {
       queryResult: { data: null, error: { message: "permission denied" } },
     });
 
-    const result = await getIdeas(client);
+    const result = await getIdeas({}, client);
 
     expect(result).toEqual({ data: null, error: "permission denied" });
   });
