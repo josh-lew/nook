@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Schema script: `pattern_options` table (url, photo_url, comment, is_selected) with at most one selected per project, and RLS mirroring materials
 - [ ] Pattern Options can be added, edited and removed on the Idea screen and the Project screen

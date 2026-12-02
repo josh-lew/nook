@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Material Options can be added, edited and removed on the Idea screen and the Project screen
 - [ ] Several Material Options can be marked chosen on a Project; chosen ones are visually distinct

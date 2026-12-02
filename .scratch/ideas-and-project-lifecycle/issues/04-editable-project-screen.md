@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Title, hobby and description are editable; hobby can't be cleared on a Project
 - [ ] Photos can be added with a type defaulting from the Stage, and the cover photo can be changed

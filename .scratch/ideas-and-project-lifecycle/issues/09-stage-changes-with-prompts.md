@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 05, 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Schema script: `completed_at` column
 - [ ] `changeStage(id, to)` allows only the three moves and returns an error otherwise (including any move involving Idea)
