@@ -16,6 +16,7 @@ import type { DragProps, DragScroll } from "@/components/draggable-list";
 import { edgeSpeed, moveItem } from "@/components/draggable-list/drop-index";
 import {
   cellOffset,
+  clamp,
   gridDropIndex,
   gridHeight,
   type CellSize,
@@ -85,6 +86,12 @@ export function DraggableGrid<T extends { id: string }>({
     travel: { x: 0, y: 0 },
     fingerY: 0,
   });
+  /**
+   * Whether a finger is holding a tile. Auto-scroll stops as soon as it lifts:
+   * moving the tile while it settles would cancel the drop and leave the grid
+   * stuck mid-drag.
+   */
+  const holding = useSharedValue(false);
   /** How far the drag has scrolled the ScrollView, and where it started. */
   const scrolled = useSharedValue({ start: 0, by: 0 });
 
@@ -114,11 +121,8 @@ export function DraggableGrid<T extends { id: string }>({
     const last = cellOffset(count - 1, columns, cell, gap);
     const right = cellOffset(columns - 1, columns, cell, gap).x;
     const moved = {
-      x: Math.min(Math.max(travel.x, -home.x), right - home.x),
-      y: Math.min(
-        Math.max(travel.y + scrolled.get().by, -home.y),
-        last.y - home.y,
-      ),
+      x: clamp(travel.x, -home.x, right - home.x),
+      y: clamp(travel.y + scrolled.get().by, -home.y, last.y - home.y),
     };
     translation.set(moved);
     target.set(gridDropIndex(index, moved, count, columns, cell, gap));
@@ -126,7 +130,7 @@ export function DraggableGrid<T extends { id: string }>({
 
   const autoScroll = useFrameCallback((frame) => {
     "worklet";
-    if (!scroll || activeId.get() === null) {
+    if (!scroll || !holding.get()) {
       return;
     }
     const view = measure(scroll.ref);
@@ -146,10 +150,7 @@ export function DraggableGrid<T extends { id: string }>({
     const { start, by } = scrolled.get();
     const frames = (frame.timeSincePreviousFrame ?? 16) / 16;
     const maxOffset = Math.max(0, scroll.contentHeight.get() - view.height);
-    const next = Math.min(
-      Math.max(start + by + speed * frames, 0),
-      maxOffset,
-    );
+    const next = Math.min(Math.max(start + by + speed * frames, 0), maxOffset);
     if (next === start + by) {
       return;
     }
@@ -240,6 +241,7 @@ export function DraggableGrid<T extends { id: string }>({
                   translation.set({ x: 0, y: 0 });
                   target.set(from);
                   activeId.set(item.id);
+                  holding.set(true);
                   scheduleOnRN(setAutoScroll, true);
                 }}
                 onMove={(travel, fingerY) => {
@@ -249,6 +251,7 @@ export function DraggableGrid<T extends { id: string }>({
                 }}
                 onEnd={() => {
                   "worklet";
+                  holding.set(false);
                   scheduleOnRN(setAutoScroll, false);
                 }}
                 onDrop={reorderTo}

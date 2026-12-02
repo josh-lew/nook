@@ -33,9 +33,9 @@ describe("gridDropIndex", () => {
     ["lands on the last tile over the empty cell beside it", 4, 110, 0, 4],
     ["stops at the first tile", 4, -5000, -5000, 0],
   ])("%s", (_label, from, x, y, expected) => {
-    expect(
-      gridDropIndex(from, { x, y }, COUNT, COLUMNS, CELL, GAP),
-    ).toBe(expected);
+    expect(gridDropIndex(from, { x, y }, COUNT, COLUMNS, CELL, GAP)).toBe(
+      expected,
+    );
   });
 });
 
