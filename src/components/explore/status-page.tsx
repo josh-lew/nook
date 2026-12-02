@@ -16,11 +16,13 @@ import {
   type MovableProject,
   type ProjectCategory,
 } from "@/components/explore/add-project-modal";
+import { DraggableGrid } from "@/components/draggable-grid";
 import {
   DraggableList,
   useDragScroll,
   type DragProps,
 } from "@/components/draggable-list";
+import { GalleryTile } from "@/components/explore/gallery-tile";
 import { ProjectCard } from "@/components/explore/project-card";
 import {
   LIST_SORTS,
@@ -65,6 +67,9 @@ const PREVIOUS_STAGE: Partial<Record<ProjectCategory, Stage>> = {
 
 /** Completed can also be sorted by completion date. */
 const COMPLETED_SORTS: readonly ListSort[] = [...LIST_SORTS, "completed"];
+
+/** Completed is shown as the Gallery: a grid of tiles rather than a column of cards. */
+const GALLERY_COLUMNS = 2;
 
 const EMPTY_LIST: StageList = { active: [], paused: [] };
 
@@ -219,8 +224,32 @@ export function StatusPage({
     />
   );
 
+  const renderTile = (project: ProjectListItem, dragProps?: DragProps) => (
+    <GalleryTile
+      key={project.id}
+      project={project}
+      dragProps={dragProps}
+      onPress={() => openProject(project)}
+    />
+  );
+
+  const renderGallery = (list: keyof StageList) => (
+    <DraggableGrid
+      items={projects[list]}
+      columns={GALLERY_COLUMNS}
+      gap={Spacing.three}
+      scroll={scroll}
+      renderItem={renderTile}
+      onReorder={
+        canReorder ? (reordered) => reorder(list, reordered) : undefined
+      }
+    />
+  );
+
   const renderList = (list: keyof StageList) =>
-    canReorder ? (
+    category === "completed" ? (
+      renderGallery(list)
+    ) : canReorder ? (
       <DraggableList
         items={projects[list]}
         gap={Spacing.two}

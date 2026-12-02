@@ -4,15 +4,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import type { DragProps } from "@/components/draggable-list";
 import { ThemedText } from "@/components/themed-text";
+import { HOBBY_ICONS } from "@/constants/hobbies";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import type { HobbyType, ProjectListItem } from "../../../lib/projects";
-
-const HOBBY_ICONS: Record<HobbyType, number> = {
-  crochet: require("@/assets/images/icons/crocheting.png"),
-  knit: require("@/assets/images/icons/knitting.png"),
-  sewing: require("@/assets/images/icons/sewing-machine.png"),
-};
+import type { ProjectListItem } from "../../../lib/projects";
 
 type ProjectCardProps = {
   project: ProjectListItem;

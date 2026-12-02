@@ -30,8 +30,8 @@ const PAGES: {
     category: "inProgress",
   },
   {
-    title: "Completed",
-    subtitle: "Finished projects will show up here.",
+    title: "Gallery",
+    subtitle: "Your finished projects, in your order.",
     category: "completed",
   },
 ];
