@@ -50,7 +50,7 @@ export function mapIdeaListRow(row: IdeaListRow): IdeaListItem {
 }
 
 /** Rank ascending; unranked Ideas sink to the bottom, oldest first. */
-function compareRank(a: IdeaListRow, b: IdeaListRow): number {
+export function compareIdeaRank(a: IdeaListRow, b: IdeaListRow): number {
   if (a.plan_order !== b.plan_order) {
     if (a.plan_order === null) return 1;
     if (b.plan_order === null) return -1;
@@ -101,7 +101,7 @@ export async function getIdeas(
     return { data: null, error: error.message };
   }
 
-  const rows = sortRows((data ?? []) as IdeaListRow[], sort, compareRank);
+  const rows = sortRows((data ?? []) as IdeaListRow[], sort, compareIdeaRank);
   return {
     data: rows.map(mapIdeaListRow),
     error: null,

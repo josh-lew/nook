@@ -43,6 +43,7 @@ export type {
 } from "./get-projects-by-status";
 
 export type { IdeaListItem, IdeaListRow } from "./get-ideas";
+export type { Home } from "./get-home";
 
 export { changeStage } from "./change-stage";
 export { choosePatternOption } from "./choose-pattern-option";
@@ -52,6 +53,7 @@ export { deletePatternOption } from "./delete-pattern-option";
 export { deleteProject } from "./delete-project";
 export { defaultPhotoType } from "./default-photo-type";
 export { deleteProjectPhoto } from "./delete-project-photo";
+export { getHome, HOME_CAROUSEL_LIMIT } from "./get-home";
 export { getIdeas, mapIdeaListRow } from "./get-ideas";
 export { insertIdea } from "./insert-idea";
 export { insertPatternFile } from "./insert-pattern-file";

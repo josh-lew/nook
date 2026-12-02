@@ -131,7 +131,7 @@ export function mapProjectListRow(row: ProjectListRow): ProjectListItem {
 }
 
 /** Rank ascending; unranked Projects sink to the bottom, keeping the query's newest-first order. */
-function compareRank(a: ProjectListRow, b: ProjectListRow): number {
+export function compareProjectRank(a: ProjectListRow, b: ProjectListRow): number {
   if (a.plan_order === b.plan_order) return 0;
   if (a.plan_order === null) return 1;
   if (b.plan_order === null) return -1;
@@ -197,7 +197,7 @@ export async function getProjectsByStatus(
   }
 
   const rows = (data ?? []) as ProjectListRow[];
-  const ordered = sortRows(rows, sort, compareRank);
+  const ordered = sortRows(rows, sort, compareProjectRank);
   return {
     data: {
       active: ordered
