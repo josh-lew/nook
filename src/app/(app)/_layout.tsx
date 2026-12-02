@@ -9,7 +9,7 @@ export default function AppLayout() {
         options={{
           presentation: "modal",
           headerShown: false,
-          title: "Add Project",
+          title: "New Project",
         }}
       />
       <Stack.Screen
