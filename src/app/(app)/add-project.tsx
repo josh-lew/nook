@@ -72,7 +72,7 @@ export default function NewProjectScreen() {
     // Replace the form, so going back from the Project skips it
     router.replace({
       pathname: "/project/[id]",
-      params: { id: result.data.id },
+      params: { id: result.data.id, created: "1" },
     });
   };
 

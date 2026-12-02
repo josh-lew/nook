@@ -64,7 +64,7 @@ describe("New Project form", () => {
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith({
         pathname: "/project/[id]",
-        params: { id: "project-1" },
+        params: { id: "project-1", created: "1" },
       });
     });
   });
