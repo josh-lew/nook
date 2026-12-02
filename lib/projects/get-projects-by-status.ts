@@ -130,13 +130,34 @@ export function mapProjectListRow(row: ProjectListRow): ProjectListItem {
   };
 }
 
-/** Rank ascending; unranked Projects sink to the bottom, keeping the query's newest-first order. */
-export function compareProjectRank(a: ProjectListRow, b: ProjectListRow): number {
-  if (a.plan_order === b.plan_order) return 0;
-  if (a.plan_order === null) return 1;
-  if (b.plan_order === null) return -1;
-  return a.plan_order - b.plan_order;
+/** Rank ascending; unranked Projects sink to the bottom, newest first. */
+export function compareProjectRank(
+  a: ProjectListRow,
+  b: ProjectListRow,
+): number {
+  if (a.plan_order !== b.plan_order) {
+    if (a.plan_order === null) return 1;
+    if (b.plan_order === null) return -1;
+    return a.plan_order - b.plan_order;
+  }
+  return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
 }
+
+/** The columns a Project list item is mapped from. */
+export const PROJECT_LIST_COLUMNS = `
+      id,
+      title,
+      hobby_type,
+      status,
+      created_at,
+      plan_order,
+      paused_at,
+      completed_at,
+      project_photos ( id, image_url, created_at, is_primary ),
+      project_materials ( id, name, is_selected, created_at ),
+      pattern_options ( id, is_selected ),
+      pattern_files ( id )
+    `;
 
 export async function getProjectsByStatus(
   stage: Stage,
@@ -165,22 +186,7 @@ export async function getProjectsByStatus(
 
   let query = client
     .from("projects")
-    .select(
-      `
-      id,
-      title,
-      hobby_type,
-      status,
-      created_at,
-      plan_order,
-      paused_at,
-      completed_at,
-      project_photos ( id, image_url, created_at, is_primary ),
-      project_materials ( id, name, is_selected, created_at ),
-      pattern_options ( id, is_selected ),
-      pattern_files ( id )
-    `,
-    )
+    .select(PROJECT_LIST_COLUMNS)
     .eq("user_id", user.id)
     .eq("status", stage)
     .is("deleted_at", null)

@@ -6,13 +6,13 @@ import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
-/** Width of a card, so a carousel can show a peek of the next one. */
-export const CAROUSEL_CARD_WIDTH = 140;
+/** Width of a card, narrow enough that the next one peeks in. */
+const CAROUSEL_CARD_WIDTH = 140;
 
 type CarouselCardProps = {
   title: string;
   photoUrl: string | null;
-  /** Shown in place of a missing photo: a hobby icon, or an Idea's lightbulb. */
+  /** Shown in place of a missing photo, such as a hobby icon; a lightbulb without one. */
   fallbackIcon?: number;
   /** Read out after the title, such as "Knit project" or "idea". */
   accessibilitySuffix: string;

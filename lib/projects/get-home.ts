@@ -2,6 +2,7 @@ import { supabase } from "../supabase";
 import {
   compareProjectRank,
   mapProjectListRow,
+  PROJECT_LIST_COLUMNS,
   type ProjectListItem,
   type ProjectListRow,
 } from "./get-projects-by-status";
@@ -18,7 +19,10 @@ import type {
   ProjectsSupabaseClient,
 } from "./types";
 
-/** Ideas and Projects come back together; an Idea's row has no Stage. */
+/**
+ * Ideas and Projects come back together in one query, and are split here so
+ * no Project carousel ever shows an Idea (ADR-0001). An Idea's row has no Stage.
+ */
 type HomeRow = Omit<ProjectListRow, "status"> & { status: ProjectStatus };
 
 function isProjectRow(row: HomeRow): row is ProjectListRow {
@@ -54,22 +58,7 @@ export async function getHome(
 
   const { data, error } = await client
     .from("projects")
-    .select(
-      `
-      id,
-      title,
-      hobby_type,
-      status,
-      created_at,
-      plan_order,
-      paused_at,
-      completed_at,
-      project_photos ( id, image_url, created_at, is_primary ),
-      project_materials ( id, name, is_selected, created_at ),
-      pattern_options ( id, is_selected ),
-      pattern_files ( id )
-    `,
-    )
+    .select(PROJECT_LIST_COLUMNS)
     .eq("user_id", user.id)
     .is("deleted_at", null);
 
@@ -79,9 +68,9 @@ export async function getHome(
 
   const rows = (data ?? []) as HomeRow[];
   const projectRows = rows.filter(isProjectRow);
-  const projects = (
+  const topProjects = (
     keep: (row: ProjectListRow) => boolean,
-    sort: ListSort = "my_order",
+    sort: ListSort,
   ) =>
     sortRows(projectRows.filter(keep), sort, compareProjectRank)
       .slice(0, HOME_CAROUSEL_LIMIT)
@@ -89,10 +78,11 @@ export async function getHome(
 
   return {
     data: {
-      inProgress: projects(
+      inProgress: topProjects(
         (row) => row.status === "in_progress" && !row.paused_at,
+        "my_order",
       ),
-      upNext: projects((row) => row.status === "planning"),
+      upNext: topProjects((row) => row.status === "planning", "my_order"),
       ideas: sortRows(
         rows.filter((row) => row.status === "idea"),
         "my_order",
@@ -100,7 +90,7 @@ export async function getHome(
       )
         .slice(0, HOME_CAROUSEL_LIMIT)
         .map(mapIdeaListRow),
-      recentlyCompleted: projects(
+      recentlyCompleted: topProjects(
         (row) => row.status === "completed",
         "completed",
       ),

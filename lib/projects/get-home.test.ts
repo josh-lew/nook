@@ -154,4 +154,21 @@ describe("getHome", () => {
       error: "session expired",
     });
   });
+
+  it("puts unranked Projects after ranked ones, newest first", async () => {
+    const client = createMockProjectsClient({
+      queryResult: {
+        data: [
+          row({ id: "older", status: "planning", created_at: "2026-01-01T00:00:00Z" }),
+          row({ id: "newer", status: "planning", created_at: "2026-03-01T00:00:00Z" }),
+          row({ id: "ranked", status: "planning", plan_order: 0 }),
+        ],
+        error: null,
+      },
+    });
+
+    const result = await getHome(client);
+
+    expect(ids(result.data?.upNext)).toEqual(["ranked", "newer", "older"]);
+  });
 });

@@ -81,7 +81,12 @@ export default function ExploreScreen() {
   };
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    syncActiveIndex(event.nativeEvent.contentOffset.x);
+    const offsetX = event.nativeEvent.contentOffset.x;
+    // Reached the page "See all" asked for, so later layouts leave the pager alone
+    if (Math.round(offsetX / width) === pendingPage.current) {
+      pendingPage.current = null;
+    }
+    syncActiveIndex(offsetX);
   };
 
   return (
