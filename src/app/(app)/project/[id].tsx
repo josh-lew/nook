@@ -1,4 +1,5 @@
 import {
+  Stack,
   useFocusEffect,
   useLocalSearchParams,
   useNavigation,
@@ -7,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -332,6 +334,31 @@ export default function ProjectDetailScreen() {
 
   return (
     <ThemedView style={styles.root}>
+      {/* The native header menu; Stack.Toolbar renders nothing on web */}
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu
+          accessibilityLabel="More options"
+          // Android drops SF Symbols at the menu root, so it needs an image
+          icon={
+            Platform.OS === "ios"
+              ? "ellipsis.circle"
+              : require("@/assets/images/icons/more.png")
+          }
+          tintColor={theme.textPrimary}
+          disabled={busy}
+        >
+          <Stack.Toolbar.MenuAction
+            icon="trash"
+            destructive
+            onPress={() => {
+              void handleDelete();
+            }}
+          >
+            Delete project
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
+
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={[
@@ -526,27 +553,29 @@ export default function ProjectDetailScreen() {
         {/* Tucked below the current work: it's for looking back */}
         {project.seed ? <ProjectSeed seed={project.seed} /> : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete project"
-          disabled={busy}
-          onPress={() => {
-            void handleDelete();
-          }}
-          style={({ pressed }) => [
-            styles.deleteBtn,
-            { borderColor: theme.error },
-            pressed && styles.pressed,
-          ]}
-        >
-          {deleting ? (
-            <ActivityIndicator color={theme.error} />
-          ) : (
-            <ThemedText style={{ color: theme.error }}>
-              Delete project
-            </ThemedText>
-          )}
-        </Pressable>
+        {Platform.OS === "web" ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Delete project"
+            disabled={busy}
+            onPress={() => {
+              void handleDelete();
+            }}
+            style={({ pressed }) => [
+              styles.deleteBtn,
+              { borderColor: theme.error },
+              pressed && styles.pressed,
+            ]}
+          >
+            {deleting ? (
+              <ActivityIndicator color={theme.error} />
+            ) : (
+              <ThemedText style={{ color: theme.error }}>
+                Delete project
+              </ThemedText>
+            )}
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <StagePrompt

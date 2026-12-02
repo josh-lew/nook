@@ -12,22 +12,56 @@ import type { ProjectDetail } from "../../lib/projects";
 const mockGetProjectById = jest.fn();
 const mockUploadProjectPhoto = jest.fn();
 const mockInsertProjectPhoto = jest.fn();
+const mockDeleteProject = jest.fn();
+const mockBack = jest.fn();
 let mockParams: { id?: string; created?: string } = {};
 
-jest.mock("expo-router", () => ({
-  useRouter: () => ({ back: jest.fn(), replace: jest.fn() }),
-  useNavigation: () => ({ setOptions: jest.fn() }),
-  useLocalSearchParams: () => mockParams,
-  // Runs the callback once on mount, standing in for screen focus
-  useFocusEffect: (callback: () => void) =>
-    jest.requireActual("react").useEffect(callback, [callback]),
+jest.mock("expo-router", () => {
+  const { Pressable, Text } = jest.requireActual("react-native");
+  // The native header menu, rendered as plain buttons so its actions can be pressed
+  const Passthrough = ({ children }: { children?: unknown }) => children;
+  const Toolbar = Object.assign(Passthrough, {
+    Menu: Passthrough,
+    Icon: () => null,
+    MenuAction: ({
+      children,
+      onPress,
+    }: {
+      children: string;
+      onPress: () => void;
+    }) => (
+      <Pressable accessibilityRole="menuitem" onPress={onPress}>
+        <Text>{children}</Text>
+      </Pressable>
+    ),
+  });
+
+  return {
+    Stack: { Toolbar },
+    useRouter: () => ({ back: mockBack, replace: jest.fn() }),
+    useNavigation: () => ({ setOptions: jest.fn() }),
+    useLocalSearchParams: () => mockParams,
+    // Runs the callback once on mount, standing in for screen focus
+    useFocusEffect: (callback: () => void) =>
+      jest.requireActual("react").useEffect(callback, [callback]),
+  };
+});
+
+jest.mock("@/components/confirm-delete", () => ({
+  confirmDelete: jest.fn(async () => true),
 }));
 
 jest.mock("expo-image-picker", () => ({
   requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true })),
   launchImageLibraryAsync: jest.fn(async () => ({
     canceled: false,
-    assets: [{ uri: "file:///scarf.jpg", fileName: "scarf.jpg", mimeType: "image/jpeg" }],
+    assets: [
+      {
+        uri: "file:///scarf.jpg",
+        fileName: "scarf.jpg",
+        mimeType: "image/jpeg",
+      },
+    ],
   })),
 }));
 
@@ -38,6 +72,7 @@ jest.mock("../../lib/projects", () => ({
   getProjectById: (...args: unknown[]) => mockGetProjectById(...args),
   uploadProjectPhoto: (...args: unknown[]) => mockUploadProjectPhoto(...args),
   insertProjectPhoto: (...args: unknown[]) => mockInsertProjectPhoto(...args),
+  deleteProject: (...args: unknown[]) => mockDeleteProject(...args),
 }));
 
 function makeProject(overrides: Partial<ProjectDetail> = {}): ProjectDetail {
@@ -139,5 +174,24 @@ describe("Project screen", () => {
 
     await screen.findByText("Status: Planning");
     expect(screen.queryByText(/^Saved/)).not.toBeOnTheScreen();
+  });
+
+  it("deletes the Project from the header menu", async () => {
+    mockDeleteProject.mockResolvedValue({ data: null, error: null });
+    const user = userEvent.setup();
+    await renderProject();
+
+    await user.press(
+      await screen.findByRole("menuitem", { name: "Delete project" }),
+    );
+
+    await waitFor(() =>
+      expect(mockDeleteProject).toHaveBeenCalledWith("project-1"),
+    );
+    expect(mockBack).toHaveBeenCalled();
+    // The menu replaces the button at the bottom of the screen
+    expect(
+      screen.queryByRole("button", { name: "Delete project" }),
+    ).not.toBeOnTheScreen();
   });
 });
