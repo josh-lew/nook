@@ -32,6 +32,12 @@ export default function AppLayout() {
           title: "Project",
         }}
       />
+      <Stack.Screen
+        name="settings"
+        options={{
+          title: "Settings",
+        }}
+      />
     </Stack>
   );
 }

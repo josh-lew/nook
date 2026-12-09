@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from "react";
 import {
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -13,26 +14,32 @@ import { PageDots } from "@/components/explore/page-dots";
 import { StatusPage } from "@/components/explore/status-page";
 import { ThemedView } from "@/components/themed-view";
 import { Spacing } from "@/constants/theme";
+import { isStage } from "@/constants/stages";
+import type { Stage } from "../../../../lib/projects";
 
 const PAGES: {
   title: string;
   subtitle: string;
   category: ProjectCategory;
+  stage: Stage;
 }[] = [
   {
     title: "Planning",
     subtitle: "Projects you’re planning will show up here.",
     category: "planning",
+    stage: "planning",
   },
   {
     title: "In Progress",
     subtitle: "Projects you’re working on will show up here.",
     category: "inProgress",
+    stage: "in_progress",
   },
   {
     title: "Gallery",
     subtitle: "Your finished projects, in your order.",
     category: "completed",
+    stage: "completed",
   },
 ];
 
@@ -41,6 +48,31 @@ export default function ExploreScreen() {
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
   const [listVersion, setListVersion] = useState(0);
+  const pager = useRef<ComponentRef<typeof ScrollView>>(null);
+  const router = useRouter();
+
+  // "See all" on Home opens this tab at a Stage's page
+  const { stage } = useLocalSearchParams<{ stage?: string }>();
+  /** The page asked for, kept until the pager has laid out and can scroll to it. */
+  const pendingPage = useRef<number | null>(null);
+
+  const scrollToPendingPage = useCallback(() => {
+    if (pendingPage.current === null) {
+      return;
+    }
+    // The scroll event that follows moves the page dots
+    pager.current?.scrollTo({ x: pendingPage.current * width, animated: false });
+  }, [width]);
+
+  useEffect(() => {
+    if (!isStage(stage)) {
+      return;
+    }
+    pendingPage.current = PAGES.findIndex((page) => page.stage === stage);
+    scrollToPendingPage();
+    // Clear it so the same "See all" works again after swiping away
+    router.setParams({ stage: undefined });
+  }, [stage, router, scrollToPendingPage]);
 
   const syncActiveIndex = (offsetX: number) => {
     const nextIndex = Math.round(offsetX / width);
@@ -49,7 +81,12 @@ export default function ExploreScreen() {
   };
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    syncActiveIndex(event.nativeEvent.contentOffset.x);
+    const offsetX = event.nativeEvent.contentOffset.x;
+    // Reached the page "See all" asked for, so later layouts leave the pager alone
+    if (Math.round(offsetX / width) === pendingPage.current) {
+      pendingPage.current = null;
+    }
+    syncActiveIndex(offsetX);
   };
 
   return (
@@ -57,6 +94,12 @@ export default function ExploreScreen() {
       <PageDots count={PAGES.length} activeIndex={activeIndex} />
 
       <ScrollView
+        ref={pager}
+        onLayout={scrollToPendingPage}
+        onScrollBeginDrag={() => {
+          // Swiping by hand overrides the page "See all" asked for
+          pendingPage.current = null;
+        }}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
