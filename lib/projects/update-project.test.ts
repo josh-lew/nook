@@ -19,13 +19,13 @@ describe("updateProject", () => {
 
     const result = await updateProject(
       "project-1",
-      { pattern_file_url: "https://example.com/p.pdf" },
+      { description: "Chunky yarn" },
       client,
     );
 
     expect(result).toEqual({ data: { id: "project-1" }, error: null });
     expect(updated).toEqual({
-      pattern_file_url: "https://example.com/p.pdf",
+      description: "Chunky yarn",
     });
     expect(eqArgs).toEqual(["id", "project-1"]);
   });
@@ -119,7 +119,7 @@ describe("updateProject", () => {
 
     const result = await updateProject(
       "missing",
-      { pattern_file_url: "https://example.com/p.pdf" },
+      { description: "Chunky yarn" },
       client,
     );
 

@@ -64,7 +64,6 @@ export type UpdateMaterialOptionInput = {
 };
 
 export type UpdateProjectInput = {
-  pattern_file_url?: string | null;
   title?: string;
   hobby_type?: HobbyType;
   description?: string | null;
